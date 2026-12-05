@@ -6,22 +6,76 @@ const API_URL =
   import.meta.env.VITE_API_BASE_URL ||
   'https://pokeapi.co/api/v2';
 
-interface PokemonResponse {
-  id: number;
-  name: string;
-  sprites: {
-    front_default: string | null;
-    other?: {
-      'official-artwork'?: {
-        front_default: string | null;
-      };
-    };
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
+}
+
+function isPokemonEntry(
+  value: unknown,
+): value is { pokemon: { name: string; url: string } } {
+  if (!isObject(value) || !isObject(value.pokemon)) {
+    return false;
+  }
+
+  return (
+    typeof value.pokemon.name === 'string' &&
+    typeof value.pokemon.url === 'string'
+  );
+}
+
+function parsePokemon(value: unknown): Pokemon | null {
+  if (!isObject(value)) return null;
+
+  if (
+    typeof value.id !== 'number' ||
+    typeof value.name !== 'string' ||
+    !isObject(value.sprites) ||
+    !Array.isArray(value.types)
+  ) {
+    return null;
+  }
+
+  const types = value.types
+    .filter(
+      (item) =>
+        isObject(item) &&
+        isObject(item.type) &&
+        typeof item.type.name === 'string',
+    )
+    .map((item) => {
+      if (!isObject(item) || !isObject(item.type)) {
+        return '';
+      }
+
+      return item.type.name as string;
+    });
+
+  if (types.length !== value.types.length) {
+    return null;
+  }
+
+  const sprites = value.sprites;
+  const frontDefault =
+    typeof sprites.front_default === 'string'
+      ? sprites.front_default
+      : '';
+
+  let artwork = '';
+
+  if (isObject(sprites.other)) {
+    const official = sprites.other['official-artwork'];
+
+    if (isObject(official) && typeof official.front_default === 'string') {
+      artwork = official.front_default;
+    }
+  }
+
+  return {
+    id: value.id,
+    name: value.name,
+    image: artwork || frontDefault,
+    types,
   };
-  types: {
-    type: {
-      name: string;
-    };
-  }[];
 }
 
 export async function getPokemonByType(
@@ -43,23 +97,16 @@ export async function getPokemonByType(
 
   const data: unknown = await response.json();
 
-  if (
-    typeof data !== 'object' ||
-    data === null ||
-    !('pokemon' in data) ||
-    !Array.isArray(data.pokemon)
-  ) {
+  if (!isObject(data) || !Array.isArray(data.pokemon)) {
     throw new Error('Некорректный ответ API');
   }
 
-  const entries = data.pokemon as {
-    pokemon: { name: string; url: string };
-  }[];
+  const selected = data.pokemon
+    .filter(isPokemonEntry)
+    .slice(0, 20);
 
-  const selected = entries.slice(0, 20);
-
-  const pokemon = await Promise.all(
-    selected.map(async (entry): Promise<Pokemon> => {
+  const results = await Promise.allSettled(
+    selected.map(async (entry) => {
       const pokemonResponse = await fetch(entry.pokemon.url, {
         signal,
       });
@@ -68,19 +115,31 @@ export async function getPokemonByType(
         throw new Error('Не удалось загрузить покемона');
       }
 
-      const item: PokemonResponse = await pokemonResponse.json();
+      const item: unknown = await pokemonResponse.json();
+      const pokemon = parsePokemon(item);
 
-      return {
-        id: item.id,
-        name: item.name,
-        image:
-          item.sprites.other?.['official-artwork']?.front_default ??
-          item.sprites.front_default ??
-          '',
-        types: item.types.map((item) => item.type.name),
-      };
+      if (!pokemon) {
+        throw new Error('Некорректные данные покемона');
+      }
+
+      return pokemon;
     }),
   );
+
+  if (signal?.aborted) {
+    throw new DOMException('Запрос отменён', 'AbortError');
+  }
+
+  const pokemon = results
+    .filter(
+      (result): result is PromiseFulfilledResult<Pokemon> =>
+        result.status === 'fulfilled',
+    )
+    .map((result) => result.value);
+
+  if (selected.length > 0 && pokemon.length === 0) {
+    throw new Error('Не удалось загрузить покемонов');
+  }
 
   return pokemon;
 }

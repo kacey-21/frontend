@@ -32,7 +32,15 @@ export async function getMockPokemon(
   type: string,
   signal?: AbortSignal,
 ): Promise<Pokemon[]> {
-  const latency = Number(import.meta.env.VITE_MOCK_LATENCY ?? 500);
+  const delays: Record<string, number> = {
+  water: 1000,
+  grass: 100,
+  electric: 50,
+};
+
+const latency =
+  delays[type] ??
+  Number(import.meta.env.VITE_MOCK_LATENCY ?? 500);
 
   await new Promise<void>((resolve, reject) => {
     if (signal?.aborted) {

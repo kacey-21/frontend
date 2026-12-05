@@ -19,9 +19,9 @@ export default defineConfig({
     },
   ],
 
-  webServer: {
-    command: 'npm run dev -- --host 127.0.0.1',
+webServer: {
+    command: 'npm run dev -- --host 127.0.0.1 --mode e2e',
     url: 'http://localhost:5173',
     reuseExistingServer: !process.env.CI,
-  },
+},
 });

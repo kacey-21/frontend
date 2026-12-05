@@ -5,13 +5,13 @@ test('покемоны загружаются и фильтруются по т�
   await page.goto('/');
 
   await expect(
-    page.getByRole('button', { name: 'charmander' })
+    page.getByRole('button', { name: 'charmander' }),
   ).toBeVisible();
 
   await page.getByLabel('Тип покемонов:').selectOption('electric');
 
   await expect(
-    page.getByRole('button', { name: 'pikachu' })
+    page.getByRole('button', { name: 'pikachu' }),
   ).toBeVisible();
 });
 
@@ -23,7 +23,7 @@ test('показывает ошибку и позволяет повторить
   await page.goto('/');
 
   await expect(
-    page.getByText('Тестовая ошибка сервера')
+    page.getByText('Тестовая ошибка сервера'),
   ).toBeVisible();
 
   await page.evaluate(() => {
@@ -35,24 +35,38 @@ test('показывает ошибку и позволяет повторить
   }).click();
 
   await expect(
-    page.getByRole('button', { name: 'charmander' })
+    page.getByRole('button', { name: 'charmander' }),
   ).toBeVisible();
 });
 
-test('при быстром переключении фильтров показывает актуальных покемонов', async ({ page }) => {
+test('при быстрых переключениях старые результаты не заменяют новые', async ({ page }) => {
   await page.goto('/');
 
   const filter = page.getByLabel('Тип покемонов:');
 
   await filter.selectOption('water');
+  await page.waitForTimeout(50);
+
   await filter.selectOption('grass');
+  await page.waitForTimeout(20);
+
   await filter.selectOption('electric');
 
   await expect(
-    page.getByRole('button', { name: 'pikachu' })
+    page.getByRole('button', { name: 'pikachu' }),
+  ).toBeVisible();
+
+  await page.waitForTimeout(1200);
+
+  await expect(
+    page.getByRole('button', { name: 'pikachu' }),
   ).toBeVisible();
 
   await expect(
-    page.getByRole('button', { name: 'bulbasaur' })
+    page.getByRole('button', { name: 'squirtle' }),
+  ).not.toBeVisible();
+
+  await expect(
+    page.getByRole('button', { name: 'bulbasaur' }),
   ).not.toBeVisible();
 });
