@@ -1,16 +1,9 @@
-
+import { getMockPokemon } from './mockApi';
 import type { Pokemon } from '../types/game';
 
 const API_URL =
   import.meta.env.VITE_API_BASE_URL ||
   'https://pokeapi.co/api/v2';
-
-interface PokemonListResponse {
-  results: {
-    name: string;
-    url: string;
-  }[];
-}
 
 interface PokemonResponse {
   id: number;
@@ -29,6 +22,9 @@ export async function getPokemonByType(
   type: string,
   signal?: AbortSignal,
 ): Promise<Pokemon[]> {
+    if (import.meta.env.VITE_USE_MOCK_API === 'true') {
+        return getMockPokemon(type, signal);
+  }
   const response = await fetch(
     `${API_URL}/type/${encodeURIComponent(type)}`,
     { signal },
