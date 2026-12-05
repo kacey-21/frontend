@@ -12,6 +12,7 @@ import { GameStatus } from './components/GameStatus';
 import { RoomInput } from './components/RoomInput';
 import { MoveHistory } from './components/MoveHistory';
 import { GameControls } from './components/GameControls';
+import { useTheme } from './context/ThemeContext';
 
 import type {
   GameState,
@@ -118,6 +119,7 @@ function loadSavedData(): SavedData | null {
 }
 
 export default function App() {
+  const { theme, toggleTheme } = useTheme();
   const [initialData] = useState(() => loadSavedData());
 
   const [gameState, setGameState] = useState<GameState>(
@@ -187,6 +189,9 @@ function choosePokemon(pokemon: Pokemon): void {
   return (
     <main className="game-container">
       <h1>Крестики-нолики</h1>
+      <button onClick={toggleTheme}>
+        {theme === 'light' ? 'Тёмная тема' : 'Светлая тема'}
+      </button>
 
       <RoomInput value={roomName} onChange={setRoomName} />
 
@@ -207,16 +212,21 @@ function choosePokemon(pokemon: Pokemon): void {
           ))}
         </select>
 
-        <div>
-          <button onClick={() => setSelectingPlayer('X')}>
-            Выбрать для X
+        <div className="player-select-buttons">
+          <button
+            className={selectingPlayer === 'X' ? 'active' : ''}
+            onClick={() => setSelectingPlayer('X')}
+          >
+            ✕ Выбрать для X
           </button>
 
-          <button onClick={() => setSelectingPlayer('O')}>
-            Выбрать для O
+          <button
+            className={selectingPlayer === 'O' ? 'active' : ''}
+            onClick={() => setSelectingPlayer('O')}
+          >
+            ○ Выбрать для O
           </button>
         </div>
-
         <p>Выбираем покемона для: {selectingPlayer}</p>
 
         {isLoading && <p>Загружаем покемонов...</p>}
