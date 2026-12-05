@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { TriviaPanel } from './components/TriviaPanel';
 import {
   createInitialState,
   isValidState,
@@ -112,6 +113,7 @@ export default function App() {
         value={roomName}
         onChange={setRoomName}
       />
+      <TriviaPanel />
 
       <GameStatus state={gameState} />
 
