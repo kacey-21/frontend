@@ -1,42 +1,37 @@
 
-import type { TriviaQuestion } from '../types/api';
-import type { TriviaFilters } from './triviaApi';
+import type { Pokemon } from '../types/game';
 
-const mockQuestions: TriviaQuestion[] = [
+const mockPokemon: Pokemon[] = [
   {
-    type: 'multiple',
-    difficulty: 'easy',
-    category: 'Science: Computers',
-    question: 'What does CPU stand for?',
-    correct_answer: 'Central Processing Unit',
-    incorrect_answers: [
-      'Computer Personal Unit',
-      'Central Process Utility',
-      'Control Processing Unit',
-    ],
+    id: 1,
+    name: 'bulbasaur',
+    image: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png',
+    types: ['grass', 'poison'],
   },
   {
-    type: 'multiple',
-    difficulty: 'easy',
-    category: 'Science: Computers',
-    question: 'Which language is used to style web pages?',
-    correct_answer: 'CSS',
-    incorrect_answers: ['HTML', 'Python', 'Java'],
+    id: 4,
+    name: 'charmander',
+    image: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/4.png',
+    types: ['fire'],
   },
   {
-    type: 'multiple',
-    difficulty: 'easy',
-    category: 'Science: Computers',
-    question: 'What does HTML stand for?',
-    correct_answer: 'HyperText Markup Language',
-    incorrect_answers: ['HighText Machine Language', 'Home Tool Markup Language', 'Hyperlink Text Management Language'],
+    id: 7,
+    name: 'squirtle',
+    image: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/7.png',
+    types: ['water'],
+  },
+  {
+    id: 25,
+    name: 'pikachu',
+    image: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png',
+    types: ['electric'],
   },
 ];
 
-export async function getMockQuestions(
-  filters: TriviaFilters,
+export async function getMockPokemon(
+  type: string,
   signal?: AbortSignal,
-): Promise<TriviaQuestion[]> {
+): Promise<Pokemon[]> {
   const latency = Number(import.meta.env.VITE_MOCK_LATENCY ?? 500);
 
   await new Promise<void>((resolve, reject) => {
@@ -61,5 +56,7 @@ export async function getMockQuestions(
     throw new Error('Тестовая ошибка сервера');
   }
 
-  return mockQuestions.slice(0, filters.amount);
+  return mockPokemon.filter((pokemon) =>
+    pokemon.types.includes(type),
+  );
 }
