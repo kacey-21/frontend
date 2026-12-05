@@ -52,7 +52,10 @@ export async function getMockPokemon(
     );
   });
 
-  if (import.meta.env.VITE_MOCK_ERROR === 'true') {
+  if (
+    import.meta.env.VITE_MOCK_ERROR === 'true' ||
+    localStorage.getItem('mock-api-error') === 'true'
+  ) {
     throw new Error('Тестовая ошибка сервера');
   }
 

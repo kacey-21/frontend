@@ -14,3 +14,27 @@ test('покемоны загружаются и фильтруются по т�
     page.getByRole('button', { name: 'pikachu' })
   ).toBeVisible();
 });
+
+test('показывает ошибку и позволяет повторить загрузку', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('mock-api-error', 'true');
+  });
+
+  await page.goto('/');
+
+  await expect(
+    page.getByText('Тестовая ошибка сервера')
+  ).toBeVisible();
+
+  await page.evaluate(() => {
+    localStorage.setItem('mock-api-error', 'false');
+  });
+
+  await page.getByRole('button', {
+    name: 'Повторить загрузку',
+  }).click();
+
+  await expect(
+    page.getByRole('button', { name: 'charmander' })
+  ).toBeVisible();
+});
