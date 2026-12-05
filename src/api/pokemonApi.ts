@@ -1,3 +1,4 @@
+
 import { getMockPokemon } from './mockApi';
 import type { Pokemon } from '../types/game';
 
@@ -10,6 +11,11 @@ interface PokemonResponse {
   name: string;
   sprites: {
     front_default: string | null;
+    other?: {
+      'official-artwork'?: {
+        front_default: string | null;
+      };
+    };
   };
   types: {
     type: {
@@ -22,9 +28,10 @@ export async function getPokemonByType(
   type: string,
   signal?: AbortSignal,
 ): Promise<Pokemon[]> {
-    if (import.meta.env.VITE_USE_MOCK_API === 'true') {
-        return getMockPokemon(type, signal);
+  if (import.meta.env.VITE_USE_MOCK_API === 'true') {
+    return getMockPokemon(type, signal);
   }
+
   const response = await fetch(
     `${API_URL}/type/${encodeURIComponent(type)}`,
     { signal },
@@ -66,7 +73,10 @@ export async function getPokemonByType(
       return {
         id: item.id,
         name: item.name,
-        image: item.sprites.front_default ?? '',
+        image:
+          item.sprites.other?.['official-artwork']?.front_default ??
+          item.sprites.front_default ??
+          '',
         types: item.types.map((item) => item.type.name),
       };
     }),

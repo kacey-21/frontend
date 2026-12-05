@@ -217,17 +217,28 @@ function choosePokemon(pokemon: Pokemon): void {
             className={selectingPlayer === 'X' ? 'active' : ''}
             onClick={() => setSelectingPlayer('X')}
           >
-            ✕ Выбрать для X
+            Выбрать для X
           </button>
 
           <button
             className={selectingPlayer === 'O' ? 'active' : ''}
             onClick={() => setSelectingPlayer('O')}
           >
-            ○ Выбрать для O
+            Выбрать для O
           </button>
         </div>
+
         <p>Выбираем покемона для: {selectingPlayer}</p>
+        <button
+            onClick={() => {
+              setPokemonByPlayer((previous) => ({
+                ...previous,
+                [selectingPlayer]: null,
+              }));
+            }}
+          >
+            Играть обычным символом {selectingPlayer}
+        </button>
 
         {isLoading && <p>Загружаем покемонов...</p>}
 

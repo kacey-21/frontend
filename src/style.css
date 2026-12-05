@@ -150,17 +150,32 @@ option {
   background-color: var(--panel-color);
   color: var(--text-color);
 }
+.pokemon-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 15px;
+}
+
 .pokemon-list button {
-  background-color: var(--panel-color);
+  background: var(--panel-color);
   color: var(--text-color);
   border: 1px solid var(--border-color);
+  border-radius: 12px;
+  padding: 10px;
+  cursor: pointer;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.pokemon-list button:hover:not(:disabled) {
+  transform: translateY(-3px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
 }
 
 .pokemon-list button:disabled {
-  opacity: 0.5;
+  opacity: 0.4;
   cursor: not-allowed;
 }
-
 .board {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -238,4 +253,9 @@ option {
 .player-select-buttons button.active {
   outline: 3px solid var(--text-color);
   outline-offset: 3px;
+}
+@media (max-width: 500px) {
+  .pokemon-list {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
