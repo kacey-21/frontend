@@ -5,6 +5,13 @@ const API_URL =
   import.meta.env.VITE_API_BASE_URL ||
   'https://pokeapi.co/api/v2';
 
+export class PokemonNotFoundError extends Error {
+  constructor() {
+    super('Покемон не найден');
+    this.name = 'PokemonNotFoundError';
+  }
+}
+
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null;
 }
@@ -54,6 +61,7 @@ function parsePokemon(value: unknown): Pokemon | null {
   }
 
   const sprites = value.sprites;
+
   const frontDefault =
     typeof sprites.front_default === 'string'
       ? sprites.front_default
@@ -64,7 +72,10 @@ function parsePokemon(value: unknown): Pokemon | null {
   if (isObject(sprites.other)) {
     const official = sprites.other['official-artwork'];
 
-    if (isObject(official) && typeof official.front_default === 'string') {
+    if (
+      isObject(official) &&
+      typeof official.front_default === 'string'
+    ) {
       artwork = official.front_default;
     }
   }
@@ -146,14 +157,25 @@ export async function getPokemonByType(
 export async function getPokemonById(
   id: number,
   signal?: AbortSignal,
-): Promise<Pokemon | null> {
+): Promise<Pokemon> {
   if (import.meta.env.VITE_USE_MOCK_API === 'true') {
-    return getMockPokemonById(id, signal);
+    const pokemon = await getMockPokemonById(id, signal);
+
+    if (!pokemon) {
+      throw new PokemonNotFoundError();
+    }
+
+    return pokemon;
   }
 
-  const response = await fetch(`${API_URL}/pokemon/${id}`, {
-    signal,
-  });
+  const response = await fetch(
+    `${API_URL}/pokemon/${id}`,
+    { signal },
+  );
+
+  if (response.status === 404) {
+    throw new PokemonNotFoundError();
+  }
 
   if (!response.ok) {
     throw new Error(`Ошибка API: ${response.status}`);

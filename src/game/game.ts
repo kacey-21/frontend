@@ -2,7 +2,6 @@ import type {
   Board,
   Cell,
   GameState,
-  Move,
   Player,
   Winner,
 } from '../types/game';
@@ -17,6 +16,7 @@ const WIN_LINES: number[][] = [
   [0, 4, 8],
   [2, 4, 6],
 ];
+
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -51,9 +51,10 @@ export function createInitialState(): GameState {
     history: [],
   };
 }
+
 export function makeMove(
   state: GameState,
-  index: number
+  index: number,
 ): GameState | null {
   if (
     !Number.isInteger(index) ||
@@ -107,10 +108,15 @@ export function findWinner(board: Board): Winner {
 
   return null;
 }
+
 function getWinner(board: Board): Player | null {
   const winner = findWinner(board);
 
-  return winner === 'draw' ? null : winner;
+  if (winner === 'draw') {
+    return null;
+  }
+
+  return winner;
 }
 
 export function isValidState(value: unknown): value is GameState {
@@ -189,7 +195,6 @@ export function isValidState(value: unknown): value is GameState {
   );
 }
 
-
 export function createGame() {
   let state = createInitialState();
 
@@ -217,35 +222,13 @@ export function createGame() {
     },
 
     makeMove(index: number): boolean {
-      if (!Number.isInteger(index) || index < 0 || index > 8) {
+      const nextState = makeMove(state, index);
+
+      if (!nextState) {
         return false;
       }
 
-      if (!state.isActive || state.board[index] !== '') {
-        return false;
-      }
-
-      const player: Player = state.currentPlayer;
-
-      state.board[index] = player;
-      state.movesCount++;
-
-      const move: Move = { player, index };
-      state.history.push(move);
-
-      const winner = findWinner(state.board);
-
-      if (winner) {
-        state.isActive = false;
-        state.winner = winner;
-      } else if (state.movesCount === 9) {
-        state.isActive = false;
-        state.winner = 'draw';
-      } else {
-        state.currentPlayer =
-          state.currentPlayer === 'X' ? 'O' : 'X';
-      }
-
+      state = nextState;
       return true;
     },
 
