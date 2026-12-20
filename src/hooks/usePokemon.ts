@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+
 import { getPokemonByType } from '../api/pokemonApi';
 
 export function usePokemon(type: string) {

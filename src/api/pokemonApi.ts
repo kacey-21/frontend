@@ -19,7 +19,9 @@ function isObject(value: unknown): value is Record<string, unknown> {
 function isPokemonEntry(
   value: unknown,
 ): value is { pokemon: { name: string; url: string } } {
-  if (!isObject(value) || !isObject(value.pokemon)) return false;
+  if (!isObject(value) || !isObject(value.pokemon)) {
+    return false;
+  }
 
   return (
     typeof value.pokemon.name === 'string' &&
@@ -47,13 +49,19 @@ function parsePokemon(value: unknown): Pokemon | null {
         typeof item.type.name === 'string',
     )
     .map((item) => {
-      if (!isObject(item) || !isObject(item.type)) return '';
+      if (!isObject(item) || !isObject(item.type)) {
+        return '';
+      }
+
       return item.type.name as string;
     });
 
-  if (types.length !== value.types.length) return null;
+  if (types.length !== value.types.length) {
+    return null;
+  }
 
   const sprites = value.sprites;
+
   const frontDefault =
     typeof sprites.front_default === 'string'
       ? sprites.front_default
@@ -103,11 +111,15 @@ export async function getPokemonByType(
     throw new Error('Некорректный ответ API');
   }
 
-  const selected = data.pokemon.filter(isPokemonEntry).slice(0, 20);
+  const selected = data.pokemon
+    .filter(isPokemonEntry)
+    .slice(0, 20);
 
   const results = await Promise.allSettled(
     selected.map(async (entry) => {
-      const pokemonResponse = await fetch(entry.pokemon.url, { signal });
+      const pokemonResponse = await fetch(entry.pokemon.url, {
+        signal,
+      });
 
       if (!pokemonResponse.ok) {
         throw new Error('Не удалось загрузить покемона');
@@ -149,14 +161,21 @@ export async function getPokemonById(
   if (import.meta.env.VITE_USE_MOCK_API === 'true') {
     const pokemon = await getMockPokemonById(id, signal);
 
-    if (!pokemon) throw new PokemonNotFoundError();
+    if (!pokemon) {
+      throw new PokemonNotFoundError();
+    }
 
     return pokemon;
   }
 
-  const response = await fetch(`${API_URL}/pokemon/${id}`, { signal });
+  const response = await fetch(
+    `${API_URL}/pokemon/${id}`,
+    { signal },
+  );
 
-  if (response.status === 404) throw new PokemonNotFoundError();
+  if (response.status === 404) {
+    throw new PokemonNotFoundError();
+  }
 
   if (!response.ok) {
     throw new Error(`Ошибка API: ${response.status}`);

@@ -110,7 +110,13 @@ export function findWinner(board: Board): Winner {
 }
 
 function getWinner(board: Board): Player | null {
-  return findWinner(board);
+  const winner = findWinner(board);
+
+  if (winner === 'draw') {
+    return null;
+  }
+
+  return winner;
 }
 
 export function isValidState(value: unknown): value is GameState {
