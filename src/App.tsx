@@ -58,11 +58,30 @@ export default function App() {
       <Navigation />
 
       <Routes>
-        <Route path="/" element={<Navigate to="/game" replace />} />
-        <Route path="/game" element={<GamePage />} />
-        <Route path="/pokemon" element={<PokemonPage />} />
-        <Route path="/pokemon/:id" element={<PokemonDetailsPage />} />
-        <Route path="*" element={<NotFoundPage />} />
+        <Route
+          path="/"
+          element={<Navigate to="/game" replace />}
+        />
+
+        <Route
+          path="/game"
+          element={<GamePage />}
+        />
+
+        <Route
+          path="/pokemon"
+          element={<PokemonPage />}
+        />
+
+        <Route
+          path="/pokemon/:id"
+          element={<PokemonDetailsPage />}
+        />
+
+        <Route
+          path="*"
+          element={<NotFoundPage />}
+        />
       </Routes>
     </BrowserRouter>
   );

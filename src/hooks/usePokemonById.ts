@@ -1,11 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
+
 import { getPokemonById } from '../api/pokemonApi';
 
-export function usePokemonById(id: number) {
+export function usePokemonById(id: number | undefined) {
   return useQuery({
-    queryKey: ['pokemon', id],
-    queryFn: ({ signal }) => getPokemonById(id, signal),
-    enabled: Number.isInteger(id) && id > 0,
+    queryKey: ['pokemon', 'id', id],
+    queryFn: ({ signal }) => {
+      if (id === undefined) {
+        throw new Error('ID покемона не указан');
+      }
+
+      return getPokemonById(id, signal);
+    },
+    enabled: id !== undefined && Number.isInteger(id) && id > 0,
     staleTime: 1000 * 60,
     retry: 1,
   });
