@@ -1,5 +1,4 @@
-
-import { getMockPokemon } from './mockApi';
+import { getMockPokemon, getMockPokemonById } from './mockApi';
 import type { Pokemon } from '../types/game';
 
 const API_URL =
@@ -139,6 +138,32 @@ export async function getPokemonByType(
 
   if (selected.length > 0 && pokemon.length === 0) {
     throw new Error('Не удалось загрузить покемонов');
+  }
+
+  return pokemon;
+}
+
+export async function getPokemonById(
+  id: number,
+  signal?: AbortSignal,
+): Promise<Pokemon | null> {
+  if (import.meta.env.VITE_USE_MOCK_API === 'true') {
+    return getMockPokemonById(id, signal);
+  }
+
+  const response = await fetch(`${API_URL}/pokemon/${id}`, {
+    signal,
+  });
+
+  if (!response.ok) {
+    throw new Error(`Ошибка API: ${response.status}`);
+  }
+
+  const data: unknown = await response.json();
+  const pokemon = parsePokemon(data);
+
+  if (!pokemon) {
+    throw new Error('Некорректные данные покемона');
   }
 
   return pokemon;

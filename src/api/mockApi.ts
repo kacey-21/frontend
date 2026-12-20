@@ -1,4 +1,3 @@
-
 import type { Pokemon } from '../types/game';
 
 const mockPokemon: Pokemon[] = [
@@ -28,20 +27,10 @@ const mockPokemon: Pokemon[] = [
   },
 ];
 
-export async function getMockPokemon(
-  type: string,
+async function mockRequest(
   signal?: AbortSignal,
-): Promise<Pokemon[]> {
-  const delays: Record<string, number> = {
-  water: 1000,
-  grass: 100,
-  electric: 50,
-};
-
-const latency =
-  delays[type] ??
-  Number(import.meta.env.VITE_MOCK_LATENCY ?? 500);
-
+  latency = Number(import.meta.env.VITE_MOCK_LATENCY ?? 500),
+): Promise<void> {
   await new Promise<void>((resolve, reject) => {
     if (signal?.aborted) {
       reject(new DOMException('Запрос отменён', 'AbortError'));
@@ -66,8 +55,33 @@ const latency =
   ) {
     throw new Error('Тестовая ошибка сервера');
   }
+}
+
+export async function getMockPokemon(
+  type: string,
+  signal?: AbortSignal,
+): Promise<Pokemon[]> {
+  const delays: Record<string, number> = {
+    water: 1000,
+    grass: 100,
+    electric: 50,
+  };
+
+  await mockRequest(
+    signal,
+    delays[type] ?? Number(import.meta.env.VITE_MOCK_LATENCY ?? 500),
+  );
 
   return mockPokemon.filter((pokemon) =>
     pokemon.types.includes(type),
   );
+}
+
+export async function getMockPokemonById(
+  id: number,
+  signal?: AbortSignal,
+): Promise<Pokemon | null> {
+  await mockRequest(signal);
+
+  return mockPokemon.find((pokemon) => pokemon.id === id) ?? null;
 }

@@ -1,4 +1,3 @@
-
 import { useEffect, useState } from 'react';
 import {
   createInitialState,
@@ -7,6 +6,7 @@ import {
 } from './game/game';
 
 import { usePokemon } from './hooks/usePokemon';
+import { usePokemonById } from './hooks/usePokemonById';
 import { GameBoard } from './components/GameBoard';
 import { GameStatus } from './components/GameStatus';
 import { RoomInput } from './components/RoomInput';
@@ -70,11 +70,26 @@ function loadSavedData(): SavedData | null {
     const data = parsed as Record<string, unknown>;
 
     if (
-      data.version !== SAVE_VERSION ||
       typeof data.roomInput !== 'string' ||
       !isValidState(data.gameState)
     ) {
       throw new Error('Некорректное сохранение');
+    }
+
+    if (data.version === 2) {
+      return {
+        version: SAVE_VERSION,
+        gameState: data.gameState,
+        roomInput: data.roomInput,
+        pokemonByPlayer: {
+          X: null,
+          O: null,
+        },
+      };
+    }
+
+    if (data.version !== SAVE_VERSION) {
+      throw new Error('Неподдерживаемая версия сохранения');
     }
 
     const savedPokemon = data.pokemonByPlayer;
@@ -110,8 +125,8 @@ function loadSavedData(): SavedData | null {
 
     try {
       localStorage.removeItem(SAVE_KEY);
-    } catch {
-      // Хранилище может быть недоступно.
+    } catch (storageError) {
+      console.warn('Не удалось удалить сохранение:', storageError);
     }
 
     return null;
@@ -146,6 +161,19 @@ export default function App() {
     refetch,
   } = usePokemon(type);
 
+  const { data: freshPokemonX } = usePokemonById(
+    pokemonByPlayer.X?.id,
+  );
+
+  const { data: freshPokemonO } = usePokemonById(
+    pokemonByPlayer.O?.id,
+  );
+
+  const displayPokemonByPlayer: Record<Player, Pokemon | null> = {
+    X: freshPokemonX ?? pokemonByPlayer.X,
+    O: freshPokemonO ?? pokemonByPlayer.O,
+  };
+
   useEffect(() => {
     const data: SavedData = {
       version: SAVE_VERSION,
@@ -171,24 +199,23 @@ export default function App() {
     setGameState(createInitialState());
   }
 
-  
-function choosePokemon(pokemon: Pokemon): void {
-  const otherPlayer: Player = selectingPlayer === 'X' ? 'O' : 'X';
+  function choosePokemon(pokemon: Pokemon): void {
+    const otherPlayer: Player = selectingPlayer === 'X' ? 'O' : 'X';
 
-  if (pokemonByPlayer[otherPlayer]?.id === pokemon.id) {
-    return;
+    if (pokemonByPlayer[otherPlayer]?.id === pokemon.id) {
+      return;
+    }
+
+    setPokemonByPlayer((previous) => ({
+      ...previous,
+      [selectingPlayer]: pokemon,
+    }));
   }
-
-  setPokemonByPlayer((previous) => ({
-    ...previous,
-    [selectingPlayer]: pokemon,
-  }));
-}
-
 
   return (
     <main className="game-container">
       <h1>Крестики-нолики</h1>
+
       <button onClick={toggleTheme}>
         {theme === 'light' ? 'Тёмная тема' : 'Светлая тема'}
       </button>
@@ -229,15 +256,16 @@ function choosePokemon(pokemon: Pokemon): void {
         </div>
 
         <p>Выбираем покемона для: {selectingPlayer}</p>
+
         <button
-            onClick={() => {
-              setPokemonByPlayer((previous) => ({
-                ...previous,
-                [selectingPlayer]: null,
-              }));
-            }}
-          >
-            Играть обычным символом {selectingPlayer}
+          onClick={() => {
+            setPokemonByPlayer((previous) => ({
+              ...previous,
+              [selectingPlayer]: null,
+            }));
+          }}
+        >
+          Играть обычным символом {selectingPlayer}
         </button>
 
         {isLoading && <p>Загружаем покемонов...</p>}
@@ -261,7 +289,9 @@ function choosePokemon(pokemon: Pokemon): void {
               key={pokemon.id}
               onClick={() => choosePokemon(pokemon)}
               disabled={
-                pokemonByPlayer[selectingPlayer === 'X' ? 'O' : 'X']?.id === pokemon.id
+                pokemonByPlayer[
+                  selectingPlayer === 'X' ? 'O' : 'X'
+                ]?.id === pokemon.id
               }
             >
               <img
@@ -275,22 +305,22 @@ function choosePokemon(pokemon: Pokemon): void {
         </div>
 
         <p>
-          X: {pokemonByPlayer.X?.name ?? 'Не выбран'}
+          X: {displayPokemonByPlayer.X?.name ?? 'Не выбран'}
           {' | '}
-          O: {pokemonByPlayer.O?.name ?? 'Не выбран'}
+          O: {displayPokemonByPlayer.O?.name ?? 'Не выбран'}
         </p>
       </section>
 
       <GameStatus
         state={gameState}
-        pokemonByPlayer={pokemonByPlayer}
+        pokemonByPlayer={displayPokemonByPlayer}
       />
 
       <GameBoard
         board={gameState.board}
         isActive={gameState.isActive}
         onCellClick={handleMove}
-        pokemonByPlayer={pokemonByPlayer}
+        pokemonByPlayer={displayPokemonByPlayer}
       />
 
       <GameControls onReset={handleReset} />
