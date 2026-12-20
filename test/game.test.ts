@@ -1,8 +1,12 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 
-import { createGame, isValidState } from '../src/game/game';
-
+import {
+  createGame,
+  isValidState,
+  makeMove,
+  createInitialState,
+} from '../src/game/game';
 
 test('Смена игрока после успешного хода', () => {
   const game = createGame();
@@ -33,6 +37,70 @@ test('Определение победы по диагонали', () => {
   game.makeMove(8);
 
   const state = game.getState();
+
+  assert.equal(state.winner, 'X');
+  assert.equal(state.isActive, false);
+});
+
+test('Отклонение хода после победы', () => {
+  const game = createGame();
+
+  game.makeMove(0);
+  game.makeMove(3);
+  game.makeMove(1);
+  game.makeMove(4);
+  game.makeMove(2);
+
+  const stateBefore = game.getState();
+  const result = game.makeMove(5);
+  const stateAfter = game.getState();
+
+  assert.equal(stateBefore.winner, 'X');
+  assert.equal(stateBefore.isActive, false);
+  assert.equal(result, false);
+  assert.deepEqual(stateAfter, stateBefore);
+});
+
+test('Игрок может сыграть полноценную партию', () => {
+  const game = createGame();
+
+  assert.equal(game.makeMove(0), true);
+  assert.equal(game.makeMove(3), true);
+  assert.equal(game.makeMove(1), true);
+  assert.equal(game.makeMove(4), true);
+  assert.equal(game.makeMove(2), true);
+
+  const state = game.getState();
+
+  assert.deepEqual(state.board, [
+    'X', 'X', 'X',
+    'O', 'O', '',
+    '', '', '',
+  ]);
+
+  assert.equal(state.winner, 'X');
+  assert.equal(state.isActive, false);
+  assert.equal(state.movesCount, 5);
+  assert.equal(state.history.length, 5);
+});
+
+test('Приложение и createGame используют одинаковую игровую логику', () => {
+  let state = createInitialState();
+
+  const game = createGame();
+
+  const moves = [0, 3, 1, 4, 2];
+
+  for (const index of moves) {
+    const nextState = makeMove(state, index);
+
+    assert.notEqual(nextState, null);
+
+    state = nextState!;
+
+    assert.equal(game.makeMove(index), true);
+    assert.deepEqual(game.getState(), state);
+  }
 
   assert.equal(state.winner, 'X');
   assert.equal(state.isActive, false);

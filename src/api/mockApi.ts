@@ -71,3 +71,20 @@ const latency =
     pokemon.types.includes(type),
   );
 }
+
+export async function getMockPokemonById(
+  id: number,
+  signal?: AbortSignal,
+): Promise<Pokemon | null> {
+  if (signal?.aborted) {
+    throw new DOMException('Запрос отменён', 'AbortError');
+  }
+
+  await new Promise<void>((resolve) => setTimeout(resolve, 300));
+
+  if (signal?.aborted) {
+    throw new DOMException('Запрос отменён', 'AbortError');
+  }
+
+  return mockPokemon.find((pokemon) => pokemon.id === id) ?? null;
+}
