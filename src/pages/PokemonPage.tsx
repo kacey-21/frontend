@@ -1,3 +1,4 @@
+
 import { useSearchParams, Link } from 'react-router-dom';
 
 import { usePokemon } from '../hooks/usePokemon';
@@ -6,6 +7,7 @@ const POKEMON_TYPES = [
   'fire',
   'water',
   'grass',
+  'poison',
   'electric',
   'normal',
   'psychic',
