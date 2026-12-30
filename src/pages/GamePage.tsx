@@ -26,6 +26,9 @@ import type {
 const SAVE_KEY = 'tictactoe_save';
 const SAVE_VERSION = 4;
 
+const TYPE_KEY = 'tictactoe_selected_type';
+const PLAYER_KEY = 'tictactoe_selecting_player';
+
 const POKEMON_TYPES = [
   'fire',
   'water',
@@ -42,6 +45,28 @@ interface SavedData {
   gameState: GameState;
   roomInput: string;
   pokemonIdsByPlayer: PokemonIds;
+}
+
+function loadSelectedType(): string {
+  try {
+    const savedType = sessionStorage.getItem(TYPE_KEY);
+
+    return savedType && POKEMON_TYPES.includes(savedType)
+      ? savedType
+      : 'fire';
+  } catch {
+    return 'fire';
+  }
+}
+
+function loadSelectingPlayer(): Player {
+  try {
+    const savedPlayer = sessionStorage.getItem(PLAYER_KEY);
+
+    return savedPlayer === 'O' ? 'O' : 'X';
+  } catch {
+    return 'X';
+  }
 }
 
 function isPokemon(value: unknown): value is Pokemon {
@@ -87,8 +112,7 @@ function loadSavedData(): SavedData | null {
       O: null,
     };
 
-    // Миграция сохранения версии 3:
-    // вместо целых объектов сохраняем только ID покемонов.
+    // Миграция сохранения версии 3.
     if (data.version === 3) {
       const savedPokemon = data.pokemonByPlayer;
 
@@ -174,8 +198,20 @@ export default function GamePage() {
       },
     );
 
-  const [type, setType] = useState('fire');
-  const [selectingPlayer, setSelectingPlayer] = useState<Player>('X');
+  // Восстанавливаем настройки после возврата на страницу игры.
+  const [type, setType] = useState(loadSelectedType);
+  const [selectingPlayer, setSelectingPlayer] =
+    useState<Player>(loadSelectingPlayer);
+
+  // Сохраняем выбранный тип и игрока отдельно от сохранения игры.
+  useEffect(() => {
+    try {
+      sessionStorage.setItem(TYPE_KEY, type);
+      sessionStorage.setItem(PLAYER_KEY, selectingPlayer);
+    } catch (error) {
+      console.warn('Не удалось сохранить настройки выбора:', error);
+    }
+  }, [type, selectingPlayer]);
 
   const {
     data: pokemonList = [],
@@ -186,20 +222,20 @@ export default function GamePage() {
   } = usePokemon(type);
 
   // Получаем актуальные данные выбранных покемонов по ID.
-  const {
-    data: pokemonX,
-  } = usePokemonById(pokemonIdsByPlayer.X ?? undefined);
+  const { data: pokemonX } = usePokemonById(
+    pokemonIdsByPlayer.X ?? undefined,
+  );
 
-  const {
-    data: pokemonO,
-  } = usePokemonById(pokemonIdsByPlayer.O ?? undefined);
+  const { data: pokemonO } = usePokemonById(
+    pokemonIdsByPlayer.O ?? undefined,
+  );
 
-  // Объединяем актуальные данные в одну структуру.
   const pokemonByPlayer: Record<Player, Pokemon | null> = {
     X: pokemonX ?? null,
     O: pokemonO ?? null,
   };
 
+  // Сохраняем состояние самой игры.
   useEffect(() => {
     const data: SavedData = {
       version: SAVE_VERSION,

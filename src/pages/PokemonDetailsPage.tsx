@@ -1,10 +1,14 @@
-import { Link, useParams } from 'react-router-dom';
+
+import { Link, useParams, useLocation } from 'react-router-dom';
 
 import { usePokemonById } from '../hooks/usePokemonById';
 import { PokemonNotFoundError } from '../api/pokemonApi';
 
 export default function PokemonDetailsPage() {
   const { id } = useParams();
+  const location = useLocation();
+
+  const backToCatalog = `/pokemon${location.search}`;
 
   const pokemonId = Number(id);
 
@@ -23,7 +27,7 @@ export default function PokemonDetailsPage() {
       <main className="game-container">
         <h1>Некорректный ID</h1>
         <p>Указан неправильный идентификатор покемона.</p>
-        <Link to="/pokemon">Вернуться в каталог</Link>
+        <Link to={backToCatalog}>Вернуться в каталог</Link>
       </main>
     );
   }
@@ -57,7 +61,7 @@ export default function PokemonDetailsPage() {
 
         <br />
 
-        <Link to="/pokemon">Вернуться в каталог</Link>
+        <Link to={backToCatalog}>Вернуться в каталог</Link>
       </main>
     );
   }
@@ -66,7 +70,7 @@ export default function PokemonDetailsPage() {
     return (
       <main className="game-container">
         <h1>Покемон не найден</h1>
-        <Link to="/pokemon">Вернуться в каталог</Link>
+        <Link to={backToCatalog}>Вернуться в каталог</Link>
       </main>
     );
   }
@@ -85,7 +89,7 @@ export default function PokemonDetailsPage() {
       <p>Номер: #{pokemon.id}</p>
       <p>Типы: {pokemon.types.join(', ')}</p>
 
-      <Link to="/pokemon">Вернуться в каталог</Link>
+      <Link to={backToCatalog}>Вернуться в каталог</Link>
     </main>
   );
 }

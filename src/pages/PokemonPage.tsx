@@ -30,6 +30,8 @@ export default function PokemonPage() {
     setSearchParams({ type }, { replace: true });
   }
 
+  const queryString = searchParams.toString();
+
   return (
     <main className="game-container">
       <h1>Каталог покемонов</h1>
@@ -67,7 +69,7 @@ export default function PokemonPage() {
         {pokemonList.map((pokemon) => (
           <Link
             key={pokemon.id}
-            to={`/pokemon/${pokemon.id}`}
+            to={`/pokemon/${pokemon.id}${queryString ? `?${queryString}` : ''}`}
             style={{ textDecoration: 'none', color: 'inherit' }}
           >
             <div>
