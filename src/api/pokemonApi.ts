@@ -1,3 +1,4 @@
+
 import { getMockPokemon, getMockPokemonById } from './mockApi';
 import type { Pokemon } from '../types/game';
 
@@ -115,41 +116,30 @@ export async function getPokemonByType(
     .filter(isPokemonEntry)
     .slice(0, 20);
 
-  const results = await Promise.allSettled(
+  const pokemon = await Promise.all(
     selected.map(async (entry) => {
       const pokemonResponse = await fetch(entry.pokemon.url, {
         signal,
       });
 
       if (!pokemonResponse.ok) {
-        throw new Error('Не удалось загрузить покемона');
+        throw new Error(
+          `Не удалось загрузить покемона ${entry.pokemon.name}: ${pokemonResponse.status}`,
+        );
       }
 
       const item: unknown = await pokemonResponse.json();
-      const pokemon = parsePokemon(item);
+      const parsedPokemon = parsePokemon(item);
 
-      if (!pokemon) {
-        throw new Error('Некорректные данные покемона');
+      if (!parsedPokemon) {
+        throw new Error(
+          `Некорректные данные покемона ${entry.pokemon.name}`,
+        );
       }
 
-      return pokemon;
+      return parsedPokemon;
     }),
   );
-
-  if (signal?.aborted) {
-    throw new DOMException('Запрос отменён', 'AbortError');
-  }
-
-  const pokemon = results
-    .filter(
-      (result): result is PromiseFulfilledResult<Pokemon> =>
-        result.status === 'fulfilled',
-    )
-    .map((result) => result.value);
-
-  if (selected.length > 0 && pokemon.length === 0) {
-    throw new Error('Не удалось загрузить покемонов');
-  }
 
   return pokemon;
 }
