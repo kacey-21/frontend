@@ -1,3 +1,4 @@
+
 import { useQuery } from '@tanstack/react-query';
 
 import { getPokemonById } from '../api/pokemonApi';
@@ -13,7 +14,8 @@ export function usePokemonById(id: number | undefined) {
       return getPokemonById(id, signal);
     },
     enabled: id !== undefined && Number.isInteger(id) && id > 0,
-    staleTime: 1000 * 60,
+    staleTime: 0,
+    refetchOnMount: 'always',
     retry: 1,
   });
 }

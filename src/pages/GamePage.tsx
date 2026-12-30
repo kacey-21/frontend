@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from 'react';
 
 import {
@@ -7,6 +8,8 @@ import {
 } from '../game/game';
 
 import { usePokemon } from '../hooks/usePokemon';
+import { usePokemonById } from '../hooks/usePokemonById';
+
 import { GameBoard } from '../components/GameBoard';
 import { GameStatus } from '../components/GameStatus';
 import { RoomInput } from '../components/RoomInput';
@@ -21,7 +24,7 @@ import type {
 } from '../types/game';
 
 const SAVE_KEY = 'tictactoe_save';
-const SAVE_VERSION = 3;
+const SAVE_VERSION = 4;
 
 const POKEMON_TYPES = [
   'fire',
@@ -32,11 +35,13 @@ const POKEMON_TYPES = [
   'psychic',
 ];
 
+type PokemonIds = Record<Player, number | null>;
+
 interface SavedData {
   version: number;
   gameState: GameState;
   roomInput: string;
-  pokemonByPlayer: Record<Player, Pokemon | null>;
+  pokemonIdsByPlayer: PokemonIds;
 }
 
 function isPokemon(value: unknown): value is Pokemon {
@@ -70,48 +75,78 @@ function loadSavedData(): SavedData | null {
     const data = parsed as Record<string, unknown>;
 
     if (
-      data.version !== SAVE_VERSION ||
+      ![2, 3, SAVE_VERSION].includes(data.version as number) ||
       typeof data.roomInput !== 'string' ||
       !isValidState(data.gameState)
     ) {
       throw new Error('Некорректное сохранение');
     }
 
-    const savedPokemon = data.pokemonByPlayer;
-
-    const pokemonByPlayer: Record<Player, Pokemon | null> = {
+    const pokemonIdsByPlayer: PokemonIds = {
       X: null,
       O: null,
     };
 
-    if (
-      typeof savedPokemon === 'object' &&
-      savedPokemon !== null
-    ) {
-      const pokemonData = savedPokemon as Record<string, unknown>;
+    // Миграция сохранения версии 3:
+    // вместо целых объектов сохраняем только ID покемонов.
+    if (data.version === 3) {
+      const savedPokemon = data.pokemonByPlayer;
 
-      pokemonByPlayer.X = isPokemon(pokemonData.X)
-        ? pokemonData.X
-        : null;
+      if (
+        typeof savedPokemon === 'object' &&
+        savedPokemon !== null
+      ) {
+        const pokemonData = savedPokemon as Record<string, unknown>;
 
-      pokemonByPlayer.O = isPokemon(pokemonData.O)
-        ? pokemonData.O
-        : null;
+        pokemonIdsByPlayer.X = isPokemon(pokemonData.X)
+          ? pokemonData.X.id
+          : null;
+
+        pokemonIdsByPlayer.O = isPokemon(pokemonData.O)
+          ? pokemonData.O.id
+          : null;
+      }
+    }
+
+    // Загрузка сохранения версии 4.
+    if (data.version === SAVE_VERSION) {
+      const savedIds = data.pokemonIdsByPlayer;
+
+      if (
+        typeof savedIds === 'object' &&
+        savedIds !== null
+      ) {
+        const ids = savedIds as Record<string, unknown>;
+
+        pokemonIdsByPlayer.X =
+          typeof ids.X === 'number' &&
+          Number.isInteger(ids.X) &&
+          ids.X > 0
+            ? ids.X
+            : null;
+
+        pokemonIdsByPlayer.O =
+          typeof ids.O === 'number' &&
+          Number.isInteger(ids.O) &&
+          ids.O > 0
+            ? ids.O
+            : null;
+      }
     }
 
     return {
       version: SAVE_VERSION,
       gameState: data.gameState,
       roomInput: data.roomInput,
-      pokemonByPlayer,
+      pokemonIdsByPlayer,
     };
   } catch (error) {
     console.warn('Не удалось загрузить сохранение:', error);
 
     try {
       localStorage.removeItem(SAVE_KEY);
-    } catch {
-      // Хранилище может быть недоступно.
+    } catch (removeError) {
+      console.warn('Не удалось очистить сохранение:', removeError);
     }
 
     return null;
@@ -120,6 +155,7 @@ function loadSavedData(): SavedData | null {
 
 export default function GamePage() {
   const { theme, toggleTheme } = useTheme();
+
   const [initialData] = useState(() => loadSavedData());
 
   const [gameState, setGameState] = useState<GameState>(
@@ -130,9 +166,12 @@ export default function GamePage() {
     () => initialData?.roomInput ?? '',
   );
 
-  const [pokemonByPlayer, setPokemonByPlayer] =
-    useState<Record<Player, Pokemon | null>>(
-      () => initialData?.pokemonByPlayer ?? { X: null, O: null },
+  const [pokemonIdsByPlayer, setPokemonIdsByPlayer] =
+    useState<PokemonIds>(
+      () => initialData?.pokemonIdsByPlayer ?? {
+        X: null,
+        O: null,
+      },
     );
 
   const [type, setType] = useState('fire');
@@ -146,12 +185,27 @@ export default function GamePage() {
     refetch,
   } = usePokemon(type);
 
+  // Получаем актуальные данные выбранных покемонов по ID.
+  const {
+    data: pokemonX,
+  } = usePokemonById(pokemonIdsByPlayer.X ?? undefined);
+
+  const {
+    data: pokemonO,
+  } = usePokemonById(pokemonIdsByPlayer.O ?? undefined);
+
+  // Объединяем актуальные данные в одну структуру.
+  const pokemonByPlayer: Record<Player, Pokemon | null> = {
+    X: pokemonX ?? null,
+    O: pokemonO ?? null,
+  };
+
   useEffect(() => {
     const data: SavedData = {
       version: SAVE_VERSION,
       gameState,
       roomInput: roomName,
-      pokemonByPlayer,
+      pokemonIdsByPlayer,
     };
 
     try {
@@ -159,7 +213,7 @@ export default function GamePage() {
     } catch (error) {
       console.warn('Не удалось сохранить игру:', error);
     }
-  }, [gameState, roomName, pokemonByPlayer]);
+  }, [gameState, roomName, pokemonIdsByPlayer]);
 
   function handleMove(index: number): void {
     setGameState((previousState) =>
@@ -174,13 +228,13 @@ export default function GamePage() {
   function choosePokemon(pokemon: Pokemon): void {
     const otherPlayer: Player = selectingPlayer === 'X' ? 'O' : 'X';
 
-    if (pokemonByPlayer[otherPlayer]?.id === pokemon.id) {
+    if (pokemonIdsByPlayer[otherPlayer] === pokemon.id) {
       return;
     }
 
-    setPokemonByPlayer((previous) => ({
+    setPokemonIdsByPlayer((previous) => ({
       ...previous,
-      [selectingPlayer]: pokemon,
+      [selectingPlayer]: pokemon.id,
     }));
   }
 
@@ -231,7 +285,7 @@ export default function GamePage() {
 
         <button
           onClick={() => {
-            setPokemonByPlayer((previous) => ({
+            setPokemonIdsByPlayer((previous) => ({
               ...previous,
               [selectingPlayer]: null,
             }));
@@ -261,9 +315,9 @@ export default function GamePage() {
               key={pokemon.id}
               onClick={() => choosePokemon(pokemon)}
               disabled={
-                pokemonByPlayer[
+                pokemonIdsByPlayer[
                   selectingPlayer === 'X' ? 'O' : 'X'
-                ]?.id === pokemon.id
+                ] === pokemon.id
               }
             >
               <img
