@@ -41,7 +41,6 @@ function Navigation() {
 
       <NavLink
         to="/pokemon"
-        end
         className={({ isActive }) =>
           isActive ? 'nav-link active' : 'nav-link'
         }
