@@ -4,25 +4,29 @@ const mockPokemon: Pokemon[] = [
   {
     id: 1,
     name: 'bulbasaur',
-    image: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png',
+    image:
+      'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/1.png',
     types: ['grass', 'poison'],
   },
   {
     id: 4,
     name: 'charmander',
-    image: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/4.png',
+    image:
+      'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/4.png',
     types: ['fire'],
   },
   {
     id: 7,
     name: 'squirtle',
-    image: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/7.png',
+    image:
+      'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/7.png',
     types: ['water'],
   },
   {
     id: 25,
     name: 'pikachu',
-    image: 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png',
+    image:
+      'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/25.png',
     types: ['electric'],
   },
 ];
@@ -49,6 +53,10 @@ async function mockRequest(
     );
   });
 
+  if (signal?.aborted) {
+    throw new DOMException('Запрос отменён', 'AbortError');
+  }
+
   if (
     import.meta.env.VITE_MOCK_ERROR === 'true' ||
     localStorage.getItem('mock-api-error') === 'true'
@@ -67,10 +75,11 @@ export async function getMockPokemon(
     electric: 50,
   };
 
-  await mockRequest(
-    signal,
-    delays[type] ?? Number(import.meta.env.VITE_MOCK_LATENCY ?? 500),
-  );
+  const latency =
+    delays[type] ??
+    Number(import.meta.env.VITE_MOCK_LATENCY ?? 500);
+
+  await mockRequest(signal, latency);
 
   return mockPokemon.filter((pokemon) =>
     pokemon.types.includes(type),
@@ -81,7 +90,7 @@ export async function getMockPokemonById(
   id: number,
   signal?: AbortSignal,
 ): Promise<Pokemon | null> {
-  await mockRequest(signal);
+  await mockRequest(signal, 300);
 
   return mockPokemon.find((pokemon) => pokemon.id === id) ?? null;
 }
