@@ -10,9 +10,13 @@ export default function PokemonDetailsPage() {
 
   const backToCatalog = `/pokemon${location.search}`;
 
-  const pokemonId = Number(id);
+  const isDecimalId = typeof id === 'string' && /^\d+$/.test(id);
+  const pokemonId = isDecimalId ? Number(id) : 0;
 
-  const isValidId = Number.isInteger(pokemonId) && pokemonId > 0;
+  const isValidId =
+    isDecimalId &&
+    Number.isSafeInteger(pokemonId) &&
+    pokemonId > 0;
 
   const {
     data: pokemon,
