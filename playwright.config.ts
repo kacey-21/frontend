@@ -5,11 +5,18 @@ export default defineConfig({
   testDir: './e2e',
   testMatch: '**/*.spec.ts',
   fullyParallel: true,
-  reporter: 'list',
+  reporter: [
+    ['list'],
+    ['html', { outputFolder: 'playwright-report', open: 'never' }],
+  ],
+
+  outputDir: 'test-results',
 
   use: {
-    baseURL: 'http://localhost:5173',
-    trace: 'on-first-retry',
+    baseURL: 'http://127.0.0.1:4173/frontend/',
+    trace: 'retain-on-failure',
+    screenshot: 'only-on-failure',
+    video: 'retain-on-failure',
   },
 
   projects: [
@@ -19,9 +26,10 @@ export default defineConfig({
     },
   ],
 
-webServer: {
-    command: 'npm run dev -- --host 127.0.0.1 --mode e2e',
-    url: 'http://localhost:5173',
+  webServer: {
+    command: 'npm run preview -- --host 127.0.0.1',
+    url: 'http://127.0.0.1:4173/frontend/',
     reuseExistingServer: false,
-},
+    timeout: 30_000,
+  },
 });
