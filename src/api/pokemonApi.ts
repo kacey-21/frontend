@@ -123,25 +123,24 @@ export async function getPokemonByType(
       });
 
       if (!pokemonResponse.ok) {
-        throw new Error(
-          `Не удалось загрузить покемона ${entry.pokemon.name}: ${pokemonResponse.status}`,
-        );
+        return null;
       }
 
       const item: unknown = await pokemonResponse.json();
-      const parsedPokemon = parsePokemon(item);
 
-      if (!parsedPokemon) {
-        throw new Error(
-          `Некорректные данные покемона ${entry.pokemon.name}`,
-        );
-      }
-
-      return parsedPokemon;
+      return parsePokemon(item);
     }),
   );
 
-  return pokemon;
+  const validPokemon = pokemon.filter(
+    (item): item is Pokemon => item !== null,
+  );
+
+  if (validPokemon.length === 0) {
+    throw new Error('Не удалось загрузить покемонов');
+  }
+
+  return validPokemon;
 }
 
 export async function getPokemonById(
